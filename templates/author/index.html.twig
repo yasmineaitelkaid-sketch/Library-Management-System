@@ -1,0 +1,209 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Liste des Auteurs - Bibliothèque Universitaire{% endblock %}
+
+{% block body %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="display-5">
+            <i class="bi bi-person me-2"></i>Liste des Auteurs
+        </h1>
+        
+        {% if is_granted('ROLE_ADMIN') %}
+            <a href="{{ path('app_author_new') }}" class="btn btn-primary">
+                <i class="bi bi-person-plus me-1"></i>Nouvel Auteur
+            </a>
+        {% endif %}
+    </div>
+
+    {% if authors|length > 0 %}
+        <div class="row">
+            {% for author in authors %}
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header bg-dark text-white">
+                            <h5 class="card-title mb-0">
+                                <i class="bi bi-person-badge me-2"></i>{{ author.name }}
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            {% if author.nationality %}
+                                <p class="card-text">
+                                    <i class="bi bi-globe me-2"></i>
+                                    <strong>Nationalité :</strong> 
+                                    <span class="badge bg-info">{{ author.nationality }}</span>
+                                </p>
+                            {% endif %}
+                            
+                            {% if author.birthDate %}
+                                <p class="card-text">
+                                    <i class="bi bi-calendar-event me-2"></i>
+                                    <strong>Naissance :</strong> 
+                                    {{ author.birthDate|date('d/m/Y') }}
+                                </p>
+                            {% endif %}
+                            
+                            {% if author.deathDate %}
+                                <p class="card-text">
+                                    <i class="bi bi-calendar-x me-2"></i>
+                                    <strong>Décès :</strong> 
+                                    {{ author.deathDate|date('d/m/Y') }}
+                                </p>
+                            {% endif %}
+                            
+                            {% if author.biography %}
+                                <p class="card-text">
+                                    <i class="bi bi-journal-text me-2"></i>
+                                    <strong>Biographie :</strong>
+                                </p>
+                                <div class="author-biography">
+                                    {{ author.biography|length > 150 ? author.biography|slice(0, 150) ~ '...' : author.biography }}
+                                </div>
+                            {% endif %}
+                            
+                            <p class="card-text mt-3">
+                                <i class="bi bi-book me-2"></i>
+                                <strong>Livres :</strong>
+                                {% set bookCount = author.books|length %}
+                                {% if bookCount > 0 %}
+                                    <span class="badge bg-primary">{{ bookCount }} livre(s)</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Aucun livre</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                        <div class="card-footer bg-transparent">
+                            <div class="btn-group w-100" role="group">
+                                <a href="{{ path('app_author_show', {'id': author.id}) }}" 
+                                   class="btn btn-sm btn-outline-primary"
+                                   data-bs-toggle="tooltip" 
+                                   title="Voir les détails">
+                                    <i class="bi bi-eye"></i> Détails
+                                </a>
+                                
+                                {% if is_granted('ROLE_ADMIN') %}
+                                    <a href="{{ path('app_author_edit', {'id': author.id}) }}" 
+                                       class="btn btn-sm btn-outline-warning"
+                                       data-bs-toggle="tooltip" 
+                                       title="Modifier">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    
+                                    <form method="post" action="{{ path('app_author_delete', {'id': author.id}) }}" 
+                                          class="d-inline"
+                                          onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cet auteur ?');">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ author.id) }}">
+                                        <button type="submit" 
+                                                class="btn btn-sm btn-outline-danger"
+                                                data-bs-toggle="tooltip" 
+                                                title="Supprimer">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        
+        {# Statistiques #}
+        <div class="row mt-4">
+            <div class="col-md-4">
+                <div class="card text-white bg-info mb-3">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="bi bi-person me-2"></i>Total Auteurs
+                        </h5>
+                        <p class="card-text display-6">{{ authors|length }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-white bg-success mb-3">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="bi bi-book me-2"></i>Livres Publiés
+                        </h5>
+                        <p class="card-text display-6">
+                            {% set totalBooks = 0 %}
+                            {% for author in authors %}
+                                {% set totalBooks = totalBooks + author.books|length %}
+                            {% endfor %}
+                            {{ totalBooks }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-white bg-warning mb-3">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="bi bi-globe me-2"></i>Nationalités
+                        </h5>
+                        <p class="card-text display-6">
+                            {% set nationalities = [] %}
+                            {% for author in authors %}
+                                {% if author.nationality and author.nationality not in nationalities %}
+                                    {% set nationalities = nationalities|merge([author.nationality]) %}
+                                {% endif %}
+                            {% endfor %}
+                            {{ nationalities|length }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+    {% else %}
+        <div class="alert alert-info" role="alert">
+            <h4 class="alert-heading">
+                <i class="bi bi-info-circle me-2"></i>Aucun auteur trouvé
+            </h4>
+            <p>Il n'y a aucun auteur dans la bibliothèque pour le moment.</p>
+            <hr>
+            <p class="mb-0">
+                {% if is_granted('ROLE_ADMIN') %}
+                    <a href="{{ path('app_author_new') }}" class="btn btn-primary">
+                        <i class="bi bi-person-plus me-1"></i>Ajouter le premier auteur
+                    </a>
+                {% endif %}
+            </p>
+        </div>
+    {% endif %}
+</div>
+
+{# JavaScript pour les tooltips Bootstrap #}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        var tooltipList = tooltipTriggerList.map(function(tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+    });
+</script>
+
+<style>
+    .author-biography {
+        max-height: 100px;
+        overflow-y: auto;
+        font-size: 0.9rem;
+        color: #666;
+        padding: 5px;
+        border: 1px solid #eee;
+        border-radius: 4px;
+        background-color: #f9f9f9;
+    }
+    
+    .card {
+        transition: transform 0.2s;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+</style>
+{% endblock %}

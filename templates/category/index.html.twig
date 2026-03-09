@@ -1,0 +1,299 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Liste des Catégories - Bibliothèque Universitaire{% endblock %}
+
+{% block body %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="display-5">
+            <i class="bi bi-tags me-2"></i>Liste des Catégories
+        </h1>
+        
+        {% if is_granted('ROLE_ADMIN') %}
+            <a href="{{ path('app_category_new') }}" class="btn btn-primary">
+                <i class="bi bi-tag me-1"></i>Nouvelle Catégorie
+            </a>
+        {% endif %}
+    </div>
+
+    {% if categories|length > 0 %}
+        <div class="row">
+            {% for category in categories %}
+                <div class="col-md-4 mb-4">
+                    {% set colors = ['primary', 'success', 'info', 'warning', 'danger', 'secondary'] %}
+                    {% set color = colors[loop.index0 % colors|length] %}
+                    
+                    <div class="card h-100 border-{{ color }} shadow-sm">
+                        <div class="card-header bg-{{ color }} text-white">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h5 class="card-title mb-0">
+                                    <i class="bi bi-tag-fill me-2"></i>{{ category.name }}
+                                </h5>
+                                <span class="badge bg-light text-dark">
+                                    {{ category.books|length }} livre(s)
+                                </span>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            {% if category.description %}
+                                <p class="card-text">
+                                    <i class="bi bi-card-text me-2"></i>
+                                    {{ category.description|length > 100 ? category.description|slice(0, 100) ~ '...' : category.description }}
+                                </p>
+                            {% else %}
+                                <p class="card-text text-muted">
+                                    <i class="bi bi-card-text me-2"></i>
+                                    Aucune description disponible
+                                </p>
+                            {% endif %}
+                            
+                            <hr>
+                            
+                            <div class="mt-3">
+                                <h6 class="text-muted">
+                                    <i class="bi bi-book me-2"></i>Livres dans cette catégorie :
+                                </h6>
+                                {% if category.books|length > 0 %}
+                                    <div class="d-flex flex-wrap gap-1">
+                                        {% for book in category.books|slice(0, 3) %}
+                                            <span class="badge bg-light text-dark border">
+                                                {{ book.title|length > 15 ? book.title|slice(0, 15) ~ '...' : book.title }}
+                                            </span>
+                                        {% endfor %}
+                                        {% if category.books|length > 3 %}
+                                            <span class="badge bg-secondary">
+                                                +{{ category.books|length - 3 }} autres
+                                            </span>
+                                        {% endif %}
+                                    </div>
+                                {% else %}
+                                    <p class="text-muted small mb-0">Aucun livre dans cette catégorie</p>
+                                {% endif %}
+                            </div>
+                            
+                            {% if category.slug %}
+                                <div class="mt-3">
+                                    <small class="text-muted">
+                                        <i class="bi bi-link me-1"></i>
+                                        <strong>Slug :</strong>
+                                        <code>{{ category.slug }}</code>
+                                    </small>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="card-footer bg-transparent">
+                            <div class="btn-group w-100" role="group">
+                                <a href="{{ path('app_category_show', {'id': category.id}) }}" 
+                                   class="btn btn-sm btn-outline-{{ color }}"
+                                   data-bs-toggle="tooltip" 
+                                   title="Voir les détails">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                
+                                {% if is_granted('ROLE_ADMIN') %}
+                                    <a href="{{ path('app_category_edit', {'id': category.id}) }}" 
+                                       class="btn btn-sm btn-outline-warning"
+                                       data-bs-toggle="tooltip" 
+                                       title="Modifier">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    
+                                    <form method="post" action="{{ path('app_category_delete', {'id': category.id}) }}" 
+                                          class="d-inline"
+                                          onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cette catégorie ?');">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ category.id) }}">
+                                        <button type="submit" 
+                                                class="btn btn-sm btn-outline-danger"
+                                                data-bs-toggle="tooltip" 
+                                                title="Supprimer">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        
+        {# Statistiques #}
+        <div class="row mt-4">
+            <div class="col-md-3">
+                <div class="card text-white bg-primary mb-3">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="bi bi-tags me-2"></i>Total Catégories
+                        </h5>
+                        <p class="card-text display-6">{{ categories|length }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-white bg-success mb-3">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="bi bi-book me-2"></i>Livres Total
+                        </h5>
+                        <p class="card-text display-6">
+                            {% set totalBooks = 0 %}
+                            {% for category in categories %}
+                                {% set totalBooks = totalBooks + category.books|length %}
+                            {% endfor %}
+                            {{ totalBooks }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-white bg-info mb-3">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="bi bi-bar-chart me-2"></i>Moyenne
+                        </h5>
+                        <p class="card-text display-6">
+                            {% if categories|length > 0 %}
+                                {% set totalBooks = 0 %}
+                                {% for category in categories %}
+                                    {% set totalBooks = totalBooks + category.books|length %}
+                                {% endfor %}
+                                {{ (totalBooks / categories|length)|round(1) }}
+                            {% else %}
+                                0
+                            {% endif %}
+                        </p>
+                        <small>livres/catégorie</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-white bg-warning mb-3">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="bi bi-star me-2"></i>Plus Populaire
+                        </h5>
+                        <p class="card-text display-6">
+                            {% set maxBooks = 0 %}
+                            {% set popularCategory = null %}
+                            {% for category in categories %}
+                                {% if category.books|length > maxBooks %}
+                                    {% set maxBooks = category.books|length %}
+                                    {% set popularCategory = category %}
+                                {% endif %}
+                            {% endfor %}
+                            {{ maxBooks }}
+                        </p>
+                        <small>
+                            {% if popularCategory %}
+                                {{ popularCategory.name }}
+                            {% else %}
+                                Aucune
+                            {% endif %}
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        {# Liste compacte pour vue alternative #}
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-list me-2"></i>Vue Tableau
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Nom</th>
+                                <th>Description</th>
+                                <th>Livres</th>
+                                <th>Slug</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for category in categories %}
+                            <tr>
+                                <td>
+                                    <strong>{{ category.name }}</strong>
+                                </td>
+                                <td>
+                                    {% if category.description %}
+                                        {{ category.description|length > 50 ? category.description|slice(0, 50) ~ '...' : category.description }}
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge bg-primary">{{ category.books|length }}</span>
+                                </td>
+                                <td>
+                                    <code>{{ category.slug }}</code>
+                                </td>
+                                <td>
+                                    <div class="btn-group">
+                                        <a href="{{ path('app_category_show', {'id': category.id}) }}" 
+                                           class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        {% if is_granted('ROLE_ADMIN') %}
+                                            <a href="{{ path('app_category_edit', {'id': category.id}) }}" 
+                                               class="btn btn-sm btn-outline-warning">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+    {% else %}
+        <div class="alert alert-info" role="alert">
+            <h4 class="alert-heading">
+                <i class="bi bi-info-circle me-2"></i>Aucune catégorie trouvée
+            </h4>
+            <p>Il n'y a aucune catégorie dans la bibliothèque pour le moment.</p>
+            <hr>
+            <p class="mb-0">
+                {% if is_granted('ROLE_ADMIN') %}
+                    <a href="{{ path('app_category_new') }}" class="btn btn-primary">
+                        <i class="bi bi-tag me-1"></i>Ajouter la première catégorie
+                    </a>
+                {% endif %}
+            </p>
+        </div>
+    {% endif %}
+</div>
+
+{# JavaScript pour les tooltips Bootstrap #}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        var tooltipList = tooltipTriggerList.map(function(tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+    });
+</script>
+
+<style>
+    .card {
+        transition: transform 0.2s;
+    }
+    
+    .card:hover {
+        transform: translateY(-5px);
+    }
+    
+    .badge.border {
+        border: 1px solid #dee2e6 !important;
+    }
+</style>
+{% endblock %}

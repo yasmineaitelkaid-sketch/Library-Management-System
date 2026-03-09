@@ -1,0 +1,24 @@
+doctrine_migrations:
+    migrations_paths:
+        'DoctrineMigrations': '%kernel.project_dir%/migrations'
+    
+    # CONFIGURATION CRITIQUE QUI MANQUE
+    storage:
+        table_storage:
+            table_name: 'doctrine_migration_versions'
+            version_column_name: 'version'
+            version_column_length: 191
+            executed_at_column_name: 'executed_at'
+            execution_time_column_name: 'execution_time'
+    
+    all_or_nothing: false
+    check_database_platform: true
+    organize_migrations: 'BY_YEAR'
+    enable_profiler: false
+
+# Configuration pour l'environnement de test
+when@test:
+    doctrine_migrations:
+        storage:
+            table_storage:
+                table_name: 'doctrine_migration_versions'
